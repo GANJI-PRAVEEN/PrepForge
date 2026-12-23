@@ -4,7 +4,7 @@ import {rateLimit} from 'express-rate-limit'
 import auth from '../middleware/authMiddleware.js'
 import Conversation from '../models/conversation.model.js'
 import {context} from '../ai/context.js'
-import {generate} from '../ai/provider.js'
+import {generate,tutorFailure} from '../ai/provider.js'
 
 const id = value => typeof value === 'string' && /^[a-f0-9]{24}$/i.test(value)
 const clean = value => typeof value === 'string' ? value.replaceAll('\0','').trim() : ''
@@ -112,8 +112,8 @@ export function aiRouter(reply = generate) {
     try {
       answer = await reply(prompt,input)
       if (action === 'hint' && chat.level < 4 && /(```|~~~)/.test(answer)) throw new Error()
-    } catch {
-      return res.status(503).json({message:'Tutor unavailable or response incomplete. Retry or shorten your question.'})
+    } catch (error) {
+      return res.status(503).json({message:tutorFailure(error)})
     }
     chat.title ||= (data?.problemName || (action==='review' ? language+' code review' : content)).slice(0,80)
     chat.messages.push({role:'user',content},{role:'assistant',content:answer})

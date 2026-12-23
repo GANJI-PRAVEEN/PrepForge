@@ -1,3 +1,4 @@
+import {generate} from './src/ai/provider.js'
 import {rank} from './src/ai/practice.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -11,6 +12,29 @@ import Problem from './src/models/problems.model.js'
 import Topic from './src/models/topics.model.js'
 import express from 'express'
 
+test('Groq only, with no paid fallback',async t=>{
+  const previous = process.env
+  process.env = {...previous, GROQ_API_KEY:'', GROQ_MODEL:'', OPENAI_API_KEY:'unused'}
+  t.after(()=>{process.env=previous})
+  const requests=[]
+  t.mock.method(globalThis,'fetch',async(url,init)=>{
+    requests.push({url:String(url),body:JSON.parse(init.body),auth:new Headers(init.headers).get('authorization')})
+    return Response.json({choices:[{finish_reason:'stop',message:{content:'Answer'}}]})
+  })
+  await assert.rejects(generate('Tutor',[]),{code:'missing_key'})
+  assert.equal(requests.length,0)
+  process.env.GROQ_API_KEY='mock-groq'
+  const input=['Problem','Old question','x'.repeat(15000),'Hint'].map((content,i)=>({content,role:i===2?'assistant':'user'}))
+  assert.equal(await generate('Tutor',input),'Answer')
+  assert.equal(requests[0].url,'https://api.groq.com/openai/v1/chat/completions')
+  assert.equal(requests[0].auth,'Bearer mock-groq')
+  assert.equal(requests[0].body.model,'openai/gpt-oss-120b')
+  assert.deepEqual(requests[0].body.messages.map(m=>m.content),['Tutor','Problem','Hint'])
+  process.env.GROQ_MODEL='openai/gpt-oss-20b'
+  await generate('Tutor',input)
+  assert.equal(requests[1].body.model,process.env.GROQ_MODEL)
+})
+
 test('tutor routes',async t=>{
   process.env.JWT_SECRET='unit-test'
   const userId='a'.repeat(24), problem='b'.repeat(24)
@@ -21,6 +45,10 @@ test('tutor routes',async t=>{
   t.mock.method(Topic,'findOne',()=>({lean:()=>({topicName:'Arrays'})}))
   let last
   const server=express().use(express.json()).use('/test',aiRouter(async(prompt,input)=>{
+    if (input.at(-1).content==='simulate quota') {
+      throw Object.assign(new Error('private detail'),{status:429,code:'credit_balance_exhausted'})
+    }
+    if (input.at(-1).content==='simulate throttle') throw Object.assign(new Error(),{status:429})
     last={prompt,input}
     return 'Observation'
   })).use(app).listen(0)
@@ -33,6 +61,15 @@ test('tutor routes',async t=>{
   assert.equal((await call(undefined,userId,'/api/dsa-sheets/health','GET')).status,200)
   assert.equal((await call({},null,'/api/dsa-sheets/assignProblemSolved')).status,401)
   assert.equal((await call({},null,'/api/dsa-sheets/ai')).status,401)
+  const trialUser='d'.repeat(24)
+  const quota=await call({text:'simulate quota'},trialUser)
+  assert.equal(quota.status,503)
+  const failure=await quota.json()
+  assert.match(failure.message,/Groq usage limit/)
+  assert.doesNotMatch(JSON.stringify(failure),/private detail/)
+  const throttle=await call({text:'simulate throttle'},trialUser)
+  assert.match((await throttle.json()).message,/daily reset/)
+  assert.equal(chats.size,0)
   assert.equal((await call({problem:{}})).status,400)
   const rows=[{_id:problem,problemName:'Two Sum',topicId:'arrays'}]
   t.mock.method(Problem,'find',(_,fields)=>fields?{lean:()=>rows}:rows)
