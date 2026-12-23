@@ -9,3 +9,70 @@
 .tutor article :is(ul,ol) {padding-left:1.5rem;list-style:revert}
 .tutor article :not(pre)>code {color:var(--theme-accent)}
 .tutor pre {overflow-wrap:normal;background:#0d1117}
+.tutor {--edge:color-mix(in srgb,var(--theme-border) 72%,transparent);--ink:var(--theme-text);--muted:var(--theme-muted)}
+.tutor .workspace {align-items:start}
+.tutor .rail,.tutor section {border:1px solid var(--edge);background:var(--theme-surface);border-radius:22px;box-shadow:0 12px 36px #050b2310}
+.tutor .rail {padding:14px}
+.tutor .rail button,.tutor summary,.tutor .composer button,.tutor .author,.tutor .eyebrow {display:flex;align-items:center;gap:9px}
+.tutor :is(button,summary,.author,.eyebrow) svg {width:17px;height:17px;flex:none}
+.tutor .rail button {border:0;padding:11px 12px}
+.tutor button:not(.primary):hover {background:#8783fe19}
+.tutor .rail fieldset button {display:block;padding:6px;font-size:13px;color:var(--muted)}
+.tutor .rail summary {padding:16px 6px 4px;border-top:1px solid var(--edge);font-weight:600}
+.tutor button.primary {justify-content:center;background:linear-gradient(115deg,#5143cb,#6c54e8);border-color:#9087ff55;box-shadow:0 5px 15px #5347de28;color:white}
+.tutor button.primary:hover {filter:brightness(1.12)}
+.tutor section>header {padding:15px 22px;border-color:var(--edge)}
+.tutor .star {background:#8280ff20;color:var(--theme-accent);border-radius:12px;padding:8px}
+.tutor .star svg {width:19px;height:19px}
+.tutor section>[aria-live] {height:clamp(390px,calc(100dvh - 390px),850px);scrollbar-width:thin}
+.tutor .welcome {display:grid;grid-template-columns:1fr 46%;align-items:center;background:radial-gradient(ellipse at 79% 48%,#38358e 0%,transparent 53%),radial-gradient(#9594ee1f 1px,transparent 1px) 0 0/17px 17px,#101433;border:1px solid #747adc59;border-radius:20px;color:white;padding:18px 3% 18px 5%;min-height:255px}
+.tutor .eyebrow {text-transform:uppercase;font-size:10px;letter-spacing:.16em;color:#8df7ed;font-weight:700}
+.tutor .welcome h2 {font-size:clamp(27px,3.1vw,44px);font-weight:650;letter-spacing:-.045em;line-height:1.09;margin:17px 0}
+.tutor .welcome em {font-style:normal;color:#b6baff}
+.tutor .welcome p {font-size:14px;line-height:1.55;color:#c5cbe3;max-width:330px}
+.tree-scene svg {width:100%;max-height:212px;filter:drop-shadow(0 5px 9px #06043680)}
+.tree-scene label {display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;color:#dcdbff;white-space:nowrap}
+.tree-scene label svg {width:16px}
+.tree-scene input {width:35%;accent-color:#77e4e4;cursor:grab}
+.tutor .ideas {display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.tutor .ideas button {display:flex;align-items:center;gap:10px;padding:16px 12px;border-radius:15px;text-align:left;border-color:var(--edge);font-weight:600}
+.tutor .ideas button svg:first-child {color:#8173ef}
+.tutor .ideas button:nth-child(2) svg:first-child {color:#14b8a6}
+.tutor .ideas button:nth-child(3) svg:first-child {color:#ea9641}
+.tutor .ideas button svg:last-child {margin-left:auto;color:var(--muted)}
+.tutor .composer {margin:0 22px 20px;border:1px solid var(--theme-border);background:var(--theme-surface-strong);border-radius:18px}
+.tutor .composer:focus-within {border-color:#8173ef;box-shadow:0 0 0 3px #8173ef19}
+.tutor .composer textarea {border:0;padding:4px;outline:none;margin:10px 0;font-size:15px}
+.tutor .composer small {font-size:12px}
+.tutor .author {font-size:14px;font-weight:650;color:var(--theme-accent)}
+.tutor article a {text-decoration:underline;color:var(--theme-accent)}
+.tutor .table-scroll {overflow-x:auto;border-radius:12px;border:1px solid var(--edge);margin:16px 0}
+.tutor table {width:100%;font-size:14px;text-align:left}
+.tutor th,.tutor td {padding:9px 13px;min-width:75px;overflow-wrap:normal}
+.tutor th {background:#8280ff1c;white-space:nowrap}
+.tutor tr+tr {border-top:1px solid var(--edge)}
+.tutor tr:nth-child(even) {background:#8280ff08}
+@media(max-width:1000px){
+  .tutor .ideas button {font-size:12px;padding:10px 6px;gap:6px}
+  .tutor .ideas button svg:last-child {display:none}
+}
+@media(max-width:767px){
+  .tutor .workspace {gap:12px}
+  .tutor .rail {display:flex;flex-wrap:wrap;align-items:center;padding:8px}
+  .tutor .rail>button {width:auto;flex:1;margin:0;font-size:12px;padding:8px 4px;gap:4px;justify-content:center}
+  .tutor .rail>details,.tutor .rail>div {width:100%;margin:6px 0 0}
+  .tutor .rail summary {padding:7px 4px 0;font-size:12px}
+  .tutor .composer {margin:0 10px 10px}
+  .tutor section>header {padding:10px}
+}
+@media(max-width:580px){
+  .tutor .welcome {grid-template-columns:1fr;padding:16px;text-align:center}
+  .tutor .welcome h2 {margin:9px 0;font-size:25px}
+  .tutor .welcome p {font-size:12px;margin:auto}
+  .tutor .eyebrow {justify-content:center}
+  .tree-scene>svg {height:135px;margin-top:6px}
+  .tutor .ideas {gap:5px;margin-top:8px}
+  .tutor .ideas button {flex-direction:column;text-align:center;font-size:11px}
+  .tutor section>[aria-live] {padding:10px;height:420px}
+  .tutor .rail>button {flex-direction:column;font-size:11px}
+}

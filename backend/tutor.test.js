@@ -70,6 +70,11 @@ test('tutor routes',async t=>{
   const throttle=await call({text:'simulate throttle'},trialUser)
   assert.match((await throttle.json()).message,/daily reset/)
   assert.equal(chats.size,0)
+  const owner=await (await call({text:'Who developed this website?'},trialUser)).json()
+  assert.match(owner.messages[1].content,/Ganji Praveen/)
+  assert.match(owner.messages[1].content,/\/reach-out/)
+  const otherQuestion=await (await call({text:'Who developed quicksort?'},trialUser)).json()
+  assert.equal(otherQuestion.messages[1].content,'Observation')
   assert.equal((await call({problem:{}})).status,400)
   const rows=[{_id:problem,problemName:'Two Sum',topicId:'arrays'}]
   t.mock.method(Problem,'find',(_,fields)=>fields?{lean:()=>rows}:rows)
