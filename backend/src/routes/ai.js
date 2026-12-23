@@ -68,12 +68,25 @@ export function aiRouter(reply = generate) {
     const chat = conversation ? await Conversation.findOne({_id:conversation,userId:req.userId})
       : new Conversation({userId:req.userId,problem})
     if (!chat) return missing(res)
-    if (chat.messages.length >= 60) return res.status(409).json({message:'Start a new chat after 30 turns.'})
+    const continuing = action === 'continue'
+    if (continuing && !chat.continuation) return invalid(res)
+    if (!continuing && chat.messages.length >= 60) return res.status(409).json({message:'Start a new chat after 30 turns.'})
     const data = await context(chat.problem)
     if (data === null) return missing(res)
-    let prompt = tutor + '\nUse fenced code labeled with the language. Preferred language: '+language
+    const mode = continuing ? chat.continuation.action : action
+    const preferred = continuing ? chat.continuation.language : language
+    let prompt = tutor + '\nBe concise. Finish the requested answer before optional examples. Use fenced code labeled with the language. Preferred language: '+preferred
     let content = action
-    if (action === 'interview' && !conversation && !problem) {
+    if (continuing) {
+      const previous = chat.messages.at(-1).content
+      if (previous.length >= 64000) return res.status(409).json({message:'Start a new question to explore this further.'})
+      prompt += '\nContinue the truncated assistant message exactly where it stopped. Output only the missing suffix. Preserve Markdown and code fences. Do not repeat the previous text.'
+      if (mode === 'hint') prompt += '\nMandatory hint scope: '+hints[chat.level]+(chat.level<4?' No code or full solution.':'')
+      if (mode === 'review') prompt += '\nContinue the static review only. Do not claim execution.'
+      if (chat.interview?.topic) prompt += chat.interview.finished ? '\nFinish the performance summary without more questions.' : '\nFinish this interview round only. Ask at most one question. No solution.'
+      // Keep the cut point in the current input even when history is trimmed.
+      content = JSON.stringify({request:chat.messages.at(-2).content,answerTail:previous.slice(-4800)})
+    } else if (action === 'interview' && !conversation && !problem) {
       const topic = clean(req.body.topic)
       const difficulty = req.body.difficulty
       if (!topic || topic.length>80 || !['Easy','Medium','Hard'].includes(difficulty)) return invalid(res)
@@ -101,7 +114,7 @@ export function aiRouter(reply = generate) {
     } else if (action === 'ask' && question) content = question
     else if (!data || !actions.includes(action)) return invalid(res)
     else if (action === actions.at(-1)) prompt += '\nProvide complete optimized code and explain it.'
-    const input = chat.messages.slice(-12).map(({role,content})=>({role,content}))
+    const input = (continuing ? chat.messages.slice(-12,-2) : chat.messages.slice(-12)).map(({role,content})=>({role,content}))
     const record = data ? 'Problem record: '+JSON.stringify(data).slice(0,8000) : ''
     // UTF-8 bytes conservatively bound byte-pair text tokens, including non-English input.
     const remaining = 40000 - Buffer.byteLength(prompt+record+content)
@@ -111,19 +124,24 @@ export function aiRouter(reply = generate) {
     }
     if (record) input.unshift({role:'user',content:record})
     input.push({role:'user',content})
-    let answer
+    let answer, partial
     try {
       const aboutOwner = action === 'ask' && !chat.interview?.topic && question.length < 180 &&
         /^(?:who (?:built|made|created|developed|owns|designed) (?:you|this(?: site| website| app| platform)?|dsa sheets)|(?:(?:who is|who's|tell me about|show me) )?(?:the |your )?(?:developer|owner|creator|founder)(?: details| info| contact)?(?: of (?:this (?:website|site|platform|app)|dsa sheets))?|tell me about ganji praveen)[?.!]*$/i.test(question)
       answer = aboutOwner
         ? '**Ganji Praveen** is the developer and owner of DSA Sheets. He is a B.Tech CSE student and MERN stack developer.\n\n[Reach Out](/reach-out) · [GitHub](https://github.com/GANJI-PRAVEEN) · [LinkedIn](https://www.linkedin.com/in/ganjipraveen22/) · ganjipraveen444@gmail.com'
         : await reply(prompt,input)
-      if (action === 'hint' && chat.level < 4 && /(```|~~~)/.test(answer)) throw new Error()
+      partial = typeof answer?.partial === 'string'
+      if (partial) answer = answer.partial
+      if (continuing) answer = chat.messages.at(-1).content + answer
+      if (mode === 'hint' && chat.level < 4 && /(```|~~~)/.test(answer)) throw new Error()
     } catch (error) {
       return res.status(503).json({message:tutorFailure(error)})
     }
     chat.title ||= (data?.problemName || (action==='review' ? language+' code review' : content)).slice(0,80)
-    chat.messages.push({role:'user',content},{role:'assistant',content:answer})
+    chat.continuation = partial && answer.length < 64000 ? {action:mode,language:preferred} : undefined
+    if (continuing) chat.messages.at(-1).content = answer
+    else chat.messages.push({role:'user',content},{role:'assistant',content:answer})
     await chat.save()
     res.json(chat)
   })

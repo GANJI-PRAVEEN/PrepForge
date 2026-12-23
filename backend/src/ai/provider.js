@@ -9,7 +9,7 @@ export function tutorFailure(error) {
     return 'Tutor authentication failed. The site owner needs to check the backend API key.'
   if ([403,404].includes(error?.status) || error?.code === 'invalid_model') return 'The site owner needs to check access to the configured AI model.'
   if (error?.name === 'APIConnectionTimeoutError') return 'The tutor timed out. Please try again.'
-  if (error?.code === 'max_output_tokens') return 'The answer reached its length limit. Ask for one step at a time.'
+  if (error?.code === 'empty_completion') return 'Groq returned no visible answer. Please retry.'
   return 'The tutor could not generate a response. Please try again.'
 }
 
@@ -33,11 +33,14 @@ export async function generate(instructions, input) {
     messages.splice(firstPair,2)
   }
   const response = await client.chat.completions.create({
-    model, messages, max_completion_tokens:2000, reasoning_effort:'low', include_reasoning:false
+    model, messages, max_completion_tokens:3000, reasoning_effort:'low', include_reasoning:false
   })
   const choice = response.choices?.[0]
-  if (choice?.finish_reason === 'length')
-    throw Object.assign(new Error('Incomplete'),{code:'max_output_tokens'})
+  if (choice?.finish_reason === 'length') {
+    if (!choice.message?.content?.trim())
+      throw Object.assign(new Error('Empty answer'),{code:'empty_completion'})
+    return {partial:choice.message.content}
+  }
   if (choice?.finish_reason !== 'stop' || !choice.message?.content?.trim()) throw new Error('Empty answer')
   return choice.message.content
 }

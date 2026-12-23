@@ -29,4 +29,6 @@ const progressModel = new Schema({
 });
 
 
+progressModel.index({userId:1,status:1})
+
 export default mongoose.model("Progress",progressModel);

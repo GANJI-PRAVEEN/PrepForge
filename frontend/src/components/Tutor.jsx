@@ -1,5 +1,5 @@
 import gfm from 'remark-gfm'
-import {Sparkles,Plus,Mic,Compass,CodeXml,ArrowUp,ArrowUpRight,History,MessageSquare,PenLine,Trash2,Network,Layers,Search} from 'lucide-react'
+import {Sparkles,Plus,Mic,CodeXml,ArrowUp,ArrowUpRight,History,MessageSquare,PenLine,Trash2,Network,Layers,Search} from 'lucide-react'
 import TreeScene from './TreeScene'
 import {createElement,memo,useLayoutEffect,useEffect,useRef,useState} from 'react'
 import {Link,useLocation} from 'react-router-dom'
@@ -85,7 +85,6 @@ function Session({location}){
   const [setup,setSetup] = useState(false)
   const [topic,setTopic] = useState('Arrays')
   const [difficulty,setDifficulty] = useState('Easy')
-  const [plan,setPlan] = useState(null)
   const [review,setReview] = useState(false)
   const [chat,setChat] = useState(null)
   const [language,setLanguage] = useState('Python')
@@ -155,16 +154,16 @@ function Session({location}){
       interview:'Start a '+difficulty+' interview on '+topic,
       finish:text.trim() || 'Finish and summarize', hint:hints[level]+' '+text
     }[action] || action
-    setPending(question)
+    setPending(action==='continue'?'Continuing answer…':question)
     setBusy(true)
     setError('')
     try {
       const result = await tutorAPI('','POST',{conversation:chat?._id,problem,language,text,action,topic,difficulty})
-      setTyping(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      setTyping(action!=='continue' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
       setChat(result)
       setSetup(false)
       if(action==='review') setReview(false)
-      if(!actions.includes(action)) setText('')
+      if(action!=='continue' && !actions.includes(action)) setText('')
     } catch(e){setError(e.message)}
     finally {
       setPending('')
@@ -176,10 +175,7 @@ function Session({location}){
     <aside className="rail min-w-0">
       <button className="w-full primary" disabled={busy} onClick={()=>open()}><Plus/> New chat</button>
       <button className="mt-2 w-full" disabled={busy} onClick={()=>{open();setSetup(true)}}><Mic/> Mock interview</button>
-      <button disabled={busy} className="mt-2 w-full" onClick={async()=>{
-        try { setPlan(plan?null:await tutorAPI('/practice')) } catch(e){setError(e.message)}
-      }}><Compass/>{plan?'Hide plan':'Practice plan'}</button>
-      {plan && <Practice plan={plan}/>}
+      <Practice/>
       <details ref={recent} className="history" open={window.innerWidth>=768}>
         <summary><History/> Recent chats <span>{history.length}</span></summary>
         {history.length>0 && <label className="chat-search"><Search size={15}/><input type="search" placeholder="Search chats" aria-label="Search chats" value={filter} onChange={e=>setFilter(e.target.value)}/></label>}
@@ -244,7 +240,8 @@ function Session({location}){
         {busy && <div role="status" className="thinking"><Sparkles/>{pending?'Thinking':'Updating chats'}<i/><i/><i/></div>}
       </div>
       {typing && <button className="skip-answer" onClick={()=>setTyping(false)}>Show full answer ↓</button>}
-      {interview?.finished && <p className="p-4">Interview complete</p>}
+      {chat?.continuation && !typing && <button className="skip-answer" disabled={busy} onClick={()=>send('continue')}>Continue answer →</button>}
+      {interview?.finished && !chat?.continuation && <p className="p-4">Interview complete</p>}
       {!setup && !interview?.finished && <fieldset disabled={busy} className="composer min-w-0 p-3">
         {interview ? <button onClick={()=>send('finish')}>Finish & summarize</button> : <div className="flex flex-wrap gap-2">
           <button onClick={()=>setReview(!review)}><CodeXml/>{review?'Back to chat':'Review code'}</button>

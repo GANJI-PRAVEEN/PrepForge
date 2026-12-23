@@ -17,9 +17,10 @@ test('Groq only, with no paid fallback',async t=>{
   process.env = {...previous, GROQ_API_KEY:'', GROQ_MODEL:'', OPENAI_API_KEY:'unused'}
   t.after(()=>{process.env=previous})
   const requests=[]
+  let finishReason='stop'
   t.mock.method(globalThis,'fetch',async(url,init)=>{
     requests.push({url:String(url),body:JSON.parse(init.body),auth:new Headers(init.headers).get('authorization')})
-    return Response.json({choices:[{finish_reason:'stop',message:{content:'Answer'}}]})
+    return Response.json({choices:[{finish_reason:finishReason,message:{content:'Answer'}}]})
   })
   await assert.rejects(generate('Tutor',[]),{code:'missing_key'})
   assert.equal(requests.length,0)
@@ -33,6 +34,9 @@ test('Groq only, with no paid fallback',async t=>{
   process.env.GROQ_MODEL='openai/gpt-oss-20b'
   await generate('Tutor',input)
   assert.equal(requests[1].body.model,process.env.GROQ_MODEL)
+  finishReason='length'
+  assert.deepEqual(await generate('Tutor',input),{partial:'Answer'})
+  assert.equal(requests[2].body.max_completion_tokens,3000)
 })
 
 test('tutor routes',async t=>{
@@ -50,6 +54,7 @@ test('tutor routes',async t=>{
     }
     if (input.at(-1).content==='simulate throttle') throw Object.assign(new Error(),{status:429})
     last={prompt,input}
+    if(input.at(-1).content==='Hint 1/4 test cut') return {partial:'First '}
     return 'Observation'
   })).use(app).listen(0)
   t.after(()=>server.close())
@@ -80,13 +85,37 @@ test('tutor routes',async t=>{
   t.mock.method(Problem,'find',(_,fields)=>fields?{lean:()=>rows}:rows)
   t.mock.method(Sheet,'find',()=>({lean:()=>[]}))
   t.mock.method(Topic,'find',()=>({lean:()=>[]}))
+  let solved=false
   t.mock.method(Progress,'find',filter=>({lean:()=>{
-    assert.deepEqual(filter,{userId,status:'solved'})
-    return []
+    assert.equal(filter.status,'solved')
+    return solved && filter.userId===userId ? [{problemId:problem,topicId:'arrays'}] : []
   }}))
   const plan = await (await call(undefined,userId,'/test/practice','GET')).json()
   assert.equal(plan.picks[0]._id,problem)
+  solved=true
+  const updated=await (await call(undefined,userId,'/test/practice','GET')).json()
+  const independent=await (await call(undefined,trialUser,'/test/practice','GET')).json()
+  assert.equal(updated.totalSolved,1)
+  assert.equal(updated.picks.length,0)
+  assert.equal(independent.totalSolved,0)
+  assert.equal(Problem.find.mock.callCount(),1)
+  assert.equal(Topic.find.mock.callCount(),1)
+  assert.equal(Sheet.find.mock.callCount(),1)
+  assert.equal(Progress.find.mock.callCount(),3)
   const existing = await (await call({topicId:'arrays',sheetId:problem},userId,'/api/dsa-sheets/fetch-problems')).json()
+  const reader='e'.repeat(24)
+  const cut=await (await call({action:'hint',problem,text:'test cut',language:'Java'},reader)).json()
+  assert.equal(cut.messages.at(-1).content,'First ')
+  assert.equal(cut.continuation.action,'hint')
+  const resume={action:'continue',conversation:cut._id}
+  assert.equal((await call(resume,trialUser)).status,404)
+  const full=await (await call(resume,reader)).json()
+  assert.equal(full.messages.length,2)
+  assert.equal(full.messages[1].content,'First Observation')
+  assert.equal(full.level,1)
+  assert.equal(full.continuation,undefined)
+  assert.match(last.prompt,/Preferred language: Java/)
+  assert.equal((await call(resume,reader)).status,400)
   assert.equal(existing.problems[0]._id,problem)
   let conversation
   for(let level=1;level<=4;level++){
