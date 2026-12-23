@@ -1,4 +1,5 @@
 
+import {aiRouter} from './routes/ai.js';
 import express from 'express';
 import cors from 'cors';
 import dsaSheetsRouter from './routes/dsaSheetsRouter.js';
@@ -42,6 +43,7 @@ app.get('/health', (req, res) => {
 
 // Main API routes
 
+app.use('/api/dsa-sheets/ai', aiRouter());
 app.use('/api/dsa-sheets', dsaSheetsRouter);
 
 // 404 handler - return JSON instead of HTML

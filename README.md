@@ -1,5 +1,26 @@
 # 📚 DSA Sheets
 
+## AI Tutor
+
+Sign in and open `/tutor`, or choose **Ask AI** on a sheet row. The tutor supports Java, C++ and Python. Use the hint button to progress through observation, strategy, algorithm and full solution. **Show Optimized Solution** explicitly requests code immediately. Reviews are static. Interviews run for three answers or until you select **Finish & summarize**.
+
+### Setup and deployment
+
+1. Use Node 22.12+ and run `npm ci` separately in `backend` and `frontend`. Keep the existing backend `GOOGLE_CLIENT_ID`, `GMAIL_USER` and `GMAIL_PASS` settings.
+2. In `backend/.env` set `MONGO_URI`, `JWT_SECRET`, `OPENAI_API_KEY`, `PORT=8000` and `CORS_ORIGINS=http://localhost:5173`. Optionally set `OPENAI_MODEL=gpt-4.1-mini`. The model must support the Responses API. Start with `npm start`.
+3. In `frontend/.env.local` set `VITE_API_URL=http://localhost:8000` and retain `VITE_GOOGLE_CLIENT_ID`. Run `npm run dev`. Never put provider credentials in Vite variables.
+4. On Render use the backend directory, `npm ci` and `npm start`. Set the backend variables in Render and use its assigned port. The existing Vercel origin is allowed. Add any extra origins via comma-separated `CORS_ORIGINS`. Deploy the backend first. On Vercel use the frontend directory, `VITE_API_URL=https://dsa-sheets-final.onrender.com`, the Google client ID, `npm run build` and output directory `dist`. Redeploy after changing Vite variables.
+5. Run `node --test tutor.test.js` in backend for isolated HTTP checks with mocked persistence and model responses. Run `npm run build` in frontend. On staging verify a real model response, refresh and reopen the chat, advance a hint and delete the chat.
+
+### Data and limits
+
+Model input text is also bounded to 40,000 UTF-8 bytes, including instructions. Older pairs of turns drop out of model context first. The stored conversation remains intact.
+
+- The JWT-protected `/api/dsa-sheets/ai` router supports GET history, POST turns, GET/PATCH/DELETE by conversation ID and GET `/practice`. MongoDB creates the conversations collection on use. Chat messages and pasted code remain in MongoDB until deleted. Relevant context and recent turns go to OpenAI with `store:false`. Avoid sensitive submissions. Provider usage can incur charges.
+- Add optional string fields `statement`, `inputFormat`, `outputFormat` and `constraints` to existing Problem documents from authorized content. Stored values override the four link-specific examples in `backend/src/ai/context.js`. Other records use available metadata. Links are never fetched.
+- Recommendations rank topics by completion and pick easier unsolved problems first. Practice days count distinct UTC dates among currently solved records over seven days. Only new solves receive `solvedAt`. Removing a solve removes that record.
+- Limits per user per server process are 60 requests and 10 generation requests per minute. Use a shared rate-limit store when scaling horizontally. Each chat supports 30 turns. Inputs allow 8,000 characters plus up to 24,000 recent history characters and 8,000 problem characters. Output is capped at 2,000 tokens with a 35-second provider timeout. Change providers in `backend/src/ai/provider.js`.
+
 > **One platform. Multiple curated sheets. Your complete DSA journey.**
 
 A full-stack web application that centralizes top curated DSA problem sheets — **Striver**, **Love Babbar**, and **ApnaCollege** — into a single searchable, topic-organized platform with progress tracking, bookmarking, and personalized study paths.

@@ -598,6 +598,7 @@ export const AssignProblemSolved = async (req, res) => {
       await progressModel.updateOne(
         query,
         {
+          $setOnInsert: { solvedAt: new Date() },
           $set: {
             userId,
             topicId,

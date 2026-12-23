@@ -11,6 +11,15 @@ const getAuthHeaders = () => {
   };
 };
 
+export async function tutorAPI(path='',method='GET',body) {
+  const response = await fetch(baseUrl+'/api/dsa-sheets/ai'+path,{
+    method,headers:getAuthHeaders(),body:JSON.stringify(body),signal:AbortSignal.timeout(60000)
+  })
+  const data = await response.json().catch(()=>({}))
+  if (!response.ok) throw new Error(response.status===401?'Please sign in again.':data.message || 'Tutor unavailable.')
+  return data
+}
+
 // Signup - Public API
 export const createUserAPI = async ({ name, email, password }) => {
   try {

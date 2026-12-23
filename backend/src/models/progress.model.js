@@ -20,6 +20,7 @@ const progressModel = new Schema({
         ref:"Sheet"
     },
 
+    solvedAt:Date,
     status:{
         type:String,
         enum:['solved','unsolved'],

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import Navbar from './Navbar.jsx'
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { assignUpdateProblemStatusAPI, fetchProblemsAPI, fetchUserSolvedProblems, retrieveTopicsAPI } from '../../api/calls.js';
 import { toast } from 'react-toastify';
 
@@ -364,6 +364,7 @@ const StriversproblemsView = () => {
                     </td>
                     <td className="px-4 py-3 text-left text-[13px] font-medium text-[var(--theme-text)] border-r-2 border-[var(--theme-border)]">
                       {problem.problemName}
+                      <Link className="block text-xs text-[var(--theme-accent)] hover:underline" to={'/tutor?problem='+problem._id} state={{problem}}>Ask AI ↗</Link>
                     </td>
                     <td className={`${getDifficultyTextClass(problem?.difficulty)} px-4 py-3 text-left text-[13px] font-medium  border-r-2 border-[var(--theme-border)]`}>
                       {normalizeDifficulty(problem?.difficulty)

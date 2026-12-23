@@ -1,0 +1,87 @@
+import {rank} from './src/ai/practice.js'
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import jwt from 'jsonwebtoken'
+import app from './src/app.js'
+import {aiRouter} from './src/routes/ai.js'
+import Conversation from './src/models/conversation.model.js'
+import Progress from './src/models/progress.model.js'
+import Sheet from './src/models/sheets.model.js'
+import Problem from './src/models/problems.model.js'
+import Topic from './src/models/topics.model.js'
+import express from 'express'
+
+test('tutor routes',async t=>{
+  process.env.JWT_SECRET='unit-test'
+  const userId='a'.repeat(24), problem='b'.repeat(24)
+  const chats=new Map()
+  t.mock.method(Conversation.prototype,'save',async function(){chats.set(String(this._id),this)})
+  t.mock.method(Conversation,'findOne',({userId,_id})=>chats.get(_id)?.userId===userId?chats.get(_id):null)
+  t.mock.method(Problem,'findById',()=>({lean:()=>({problemName:'Two Sum',constraints:'n>1'})}))
+  t.mock.method(Topic,'findOne',()=>({lean:()=>({topicName:'Arrays'})}))
+  let last
+  const server=express().use(express.json()).use('/test',aiRouter(async(prompt,input)=>{
+    last={prompt,input}
+    return 'Observation'
+  })).use(app).listen(0)
+  t.after(()=>server.close())
+  async function call(body,user=userId,path='/test',method='POST'){
+    return fetch('http://127.0.0.1:'+server.address().port+path,{method,
+      headers:{'Content-Type':'application/json',Authorization:user?'Bearer '+jwt.sign({userId:user},process.env.JWT_SECRET):''},
+      body:JSON.stringify(body)})
+  }
+  assert.equal((await call(undefined,userId,'/api/dsa-sheets/health','GET')).status,200)
+  assert.equal((await call({},null,'/api/dsa-sheets/assignProblemSolved')).status,401)
+  assert.equal((await call({},null,'/api/dsa-sheets/ai')).status,401)
+  assert.equal((await call({problem:{}})).status,400)
+  const rows=[{_id:problem,problemName:'Two Sum',topicId:'arrays'}]
+  t.mock.method(Problem,'find',(_,fields)=>fields?{lean:()=>rows}:rows)
+  t.mock.method(Sheet,'find',()=>({lean:()=>[]}))
+  t.mock.method(Topic,'find',()=>({lean:()=>[]}))
+  t.mock.method(Progress,'find',filter=>({lean:()=>{
+    assert.deepEqual(filter,{userId,status:'solved'})
+    return []
+  }}))
+  const plan = await (await call(undefined,userId,'/test/practice','GET')).json()
+  assert.equal(plan.picks[0]._id,problem)
+  const existing = await (await call({topicId:'arrays',sheetId:problem},userId,'/api/dsa-sheets/fetch-problems')).json()
+  assert.equal(existing.problems[0]._id,problem)
+  let conversation
+  for(let level=1;level<=4;level++){
+    const chat=await (await call({problem,conversation,action:'hint'})).json()
+    assert.equal(chat.level,level)
+    assert.match(last.input[0].content,/n>1/)
+    conversation=chat._id
+  }
+  assert.equal((await call({conversation,text:'hello'},problem)).status,404)
+  assert.equal((await call({action:'review',text:'print(1)'})).status,200)
+  assert.match(last.prompt,/Static review/)
+  assert.equal((await call(undefined,null,'/api/dsa-sheets/ai/practice','GET')).status,401)
+  for(const method of ['GET','PATCH','DELETE']){
+    if(method!=='GET') t.mock.method(Conversation,method==='PATCH'?'findOneAndUpdate':'findOneAndDelete',filter=>Conversation.findOne(filter))
+    assert.equal((await call(method==='PATCH'?{title:'new'}:undefined,problem,'/test/'+conversation,method)).status,404)
+  }
+  assert.equal((await call(undefined,userId,'/test/'+conversation,'GET')).status,200)
+  const other='c'.repeat(24)
+  const start=await (await call({action:'interview',topic:'Trees',difficulty:'Hard'},other)).json()
+  for(let i=1;i<=3;i++){
+    const round=await (await call({conversation:start._id,text:'DFS'},other)).json()
+    assert.equal(round.interview.finished,i===3)
+  }
+  assert.match(last.prompt,/final performance/)
+  assert.equal((await call({conversation:start._id,text:'again'},other)).status,400)
+  assert.equal((await call({text:'x'.repeat(8001)},other)).status,400)
+  for(let i=0;i<4;i++) await call({},other)
+  assert.equal((await call({},other)).status,429)
+  assert.equal((await call({conversation,action:'hint'})).status,400)
+})
+
+test('practice matches scoped legacy and mongo IDs',()=>{
+  const a={sheetId:'s',topicId:'a',problemId:'1',_id:'x'}
+  const b={...a,topicId:'b',_id:'y'}
+  const c={...a,problemId:'2',_id:'z'}
+  const result=rank([a,b,c],[],[a,{...c,problemId:'z',solvedAt:new Date()}],[])
+  assert.equal(result.totalSolved,2)
+  assert.equal(result.activeDays,1)
+  assert.equal(result.picks[0]._id,'y')
+})

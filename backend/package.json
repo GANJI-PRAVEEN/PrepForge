@@ -15,11 +15,13 @@
     "cors": "^2.8.6",
     "dotenv": "^17.3.1",
     "express": "^5.2.1",
+    "express-rate-limit": "^8.7.6",
     "google-auth-library": "^11.3.4",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^8.23.0",
     "nodemailer": "^8.0.3",
     "nodemon": "^3.1.14",
+    "openai": "^7.82.1",
     "puppeteer": "^24.39.0",
     "react": "^19.2.4"
   }

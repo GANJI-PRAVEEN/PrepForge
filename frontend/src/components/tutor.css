@@ -1,0 +1,11 @@
+.tutor {color:var(--theme-text);overflow-wrap:anywhere}
+.tutor :is(button,select) {cursor:pointer;border:1px solid var(--theme-border);border-radius:10px;padding:.48rem .72rem;font-size:.82rem;font-weight:500}
+.tutor select {background:var(--theme-surface-strong)}
+.tutor button:hover {border-color:var(--theme-accent)}
+.tutor button:disabled {opacity:.55;cursor:default}
+.tutor button.primary {background:#2563eb;color:white;white-space:nowrap;padding-inline:1.25rem}
+.tutor article :is(h1,h2,h3,h4) {font-weight:650;font-size:1.1rem;margin-top:1rem}
+.tutor article p {margin:.6rem 0}
+.tutor article :is(ul,ol) {padding-left:1.5rem;list-style:revert}
+.tutor article :not(pre)>code {color:var(--theme-accent)}
+.tutor pre {overflow-wrap:normal;background:#0d1117}

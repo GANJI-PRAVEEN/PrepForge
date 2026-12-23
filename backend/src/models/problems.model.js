@@ -3,6 +3,10 @@ import mongoose from "mongoose";
 
 const problemsModel = new mongoose.Schema({
     problemId:String,
+    statement:String,
+    inputFormat:String,
+    outputFormat:String,
+    constraints:String,
     problemName:String,
     difficulty:String,
     links:{
