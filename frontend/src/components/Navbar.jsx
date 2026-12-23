@@ -29,7 +29,6 @@ const Navbar = () => {
 
         {/* CTA / Auth */}
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          <button className="shrink-0 cursor-pointer text-xs font-semibold text-[var(--theme-accent)] sm:text-sm" onClick={()=>navigate('/tutor')}>AI Tutor</button>
           <ThemeToggleButton compact className="px-2 py-2 sm:px-3" />
           <button
             className="hover:cursor-pointer rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface-strong)] px-2.5 py-2 text-xs font-semibold text-[var(--theme-text)] shadow-sm transition-colors duration-200 hover:bg-black/5 focus:outline-none focus:ring-2 focus:ring-[var(--theme-accent)] sm:px-4 sm:text-sm"

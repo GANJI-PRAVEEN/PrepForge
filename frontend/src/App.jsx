@@ -1,3 +1,4 @@
+import TutorLauncher from './components/TutorLauncher'
 import {lazy, Suspense} from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import Login from './components/login.jsx'
@@ -28,6 +29,7 @@ const AppRoutes = () => {
         <Route path='/reach-out' element={<ReachOutPage />} />
         <Route path='/' element={<HomePage />} />
       </Routes>
+      <TutorLauncher/>
       <ToastContainer theme={theme} />
     </BrowserRouter>
   )

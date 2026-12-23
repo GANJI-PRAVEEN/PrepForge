@@ -1,0 +1,52 @@
+.tutor-dock {
+  height:calc(88px + env(safe-area-inset-bottom));
+  background:var(--theme-background);
+}
+.tutor-launch {
+  position:fixed;
+  z-index:35;
+  bottom:calc(clamp(16px,3vw,30px) + env(safe-area-inset-bottom));
+  right:calc(clamp(16px,3vw,30px) + env(safe-area-inset-right));
+  width:clamp(54px,5vw,66px);
+  aspect-ratio:1;
+  border-radius:50%;
+  background:radial-gradient(circle at 30% 12%,#999aff,#684ced 48%,#312084 93%);
+  border:1px solid #bcb6ff;
+  box-shadow:inset 0 2px 5px #ffffff60,0 8px 23px #32208450,0 0 0 5px #9283ff24;
+  display:grid;
+  place-items:center;
+  touch-action:manipulation;
+}
+.tutor-launch svg {width:94%;filter:drop-shadow(0 3px 3px #18155166)}
+.tutor-launch span {
+  position:absolute;
+  right:calc(100% + 14px);
+  color:white;
+  background:#201d49;
+  border:1px solid #a298ff60;
+  box-shadow:0 5px 20px #14123830;
+  border-radius:14px;
+  padding:9px 14px;
+  font-size:13px;
+  font-weight:600;
+  white-space:nowrap;
+  opacity:0;
+  transform:translateX(7px);
+  pointer-events:none;
+}
+.tutor-launch:is(:hover,:focus-visible) span {opacity:1;transform:none}
+.tutor-launch:focus-visible {outline:3px solid var(--theme-accent);outline-offset:6px}
+.bot-eyes,.bot-star,.bot-head {transform-origin:center;transform-box:fill-box}
+@media (prefers-reduced-motion:no-preference) {
+  .tutor-launch {animation:dock-enter .55s cubic-bezier(.2,.85,.25,1.3);transition:transform .24s,box-shadow .24s}
+  .tutor-launch span {transition:opacity .2s,transform .2s}
+  .tutor-launch:hover {transform:translateY(-4px) scale(1.06);box-shadow:0 10px 35px #704bff88,0 0 0 6px #9183ff30}
+  .tutor-launch:active {transform:scale(.95)}
+  .bot-head {animation:bot-float 3.8s ease-in-out infinite}
+  .bot-eyes {animation:bot-blink 5s infinite}
+  .bot-star {animation:bot-glint 3s ease-in-out infinite}
+}
+@keyframes dock-enter {from{opacity:0;transform:translateY(14px) scale(.72)}}
+@keyframes bot-float {50%{transform:translateY(-2px) rotate(-4deg)}}
+@keyframes bot-blink {0%,43%,47%,100%{transform:scaleY(1)}45%{transform:scaleY(.08)}}
+@keyframes bot-glint {50%{transform:rotate(40deg) scale(.62);opacity:.65}}
