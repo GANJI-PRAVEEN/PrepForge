@@ -1,3 +1,30 @@
+.problem-tutor {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  border:1px solid #9384fa66;
+  border-radius:24px;
+  padding:3px 11px 3px 4px;
+  background:#8b78ff14;
+  color:var(--theme-text);
+  font-size:12px;
+  font-weight:600;
+  white-space:nowrap;
+}
+.problem-tutor svg {
+  width:29px;
+  border-radius:50%;
+  background:radial-gradient(circle at 30% 12%,#999aff,#684ced 48%,#312084);
+}
+.problem-tutor:is(:hover,:focus-visible) {
+  border-color:#9481ff;
+  background:#8b78ff28;
+  box-shadow:0 3px 12px #6956e52b;
+}
+.problem-tutor:not(:hover,:focus-visible) svg * {animation:none}
+@media (prefers-reduced-motion:no-preference) {
+  .problem-tutor {transition:background-color .2s,box-shadow .2s,border-color .2s}
+}
 .tutor-dock {
   height:calc(88px + env(safe-area-inset-bottom));
   background:var(--theme-background);

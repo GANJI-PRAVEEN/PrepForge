@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import {TutorBot} from './TutorLauncher.jsx'
 import Navbar from './Navbar.jsx'
 import { Link, useLocation } from 'react-router-dom';
 import { assignUpdateProblemStatusAPI, fetchProblemsAPI, fetchUserSolvedProblems, retrieveTopicsAPI } from '../../api/calls.js';
@@ -363,8 +364,14 @@ const StriversproblemsView = () => {
                       {index + 1}
                     </td>
                     <td className="px-4 py-3 text-left text-[13px] font-medium text-[var(--theme-text)] border-r-2 border-[var(--theme-border)]">
-                      {problem.problemName}
-                      <Link className="block text-xs text-[var(--theme-accent)] hover:underline" to={'/tutor?problem='+problem._id} state={{problem}}>Ask AI ↗</Link>
+                      <div className="flex min-w-52 items-center justify-between gap-2">
+                        <span className="min-w-0 flex-1 break-words">{problem.problemName}</span>
+                        <Link className="problem-tutor" to={'/tutor?problem='+problem._id}
+                          state={{problem}} aria-label={'Ask AI about '+problem.problemName}
+                          title={'Get a hint or explanation for '+problem.problemName}>
+                          <TutorBot/> Ask AI
+                        </Link>
+                      </div>
                     </td>
                     <td className={`${getDifficultyTextClass(problem?.difficulty)} px-4 py-3 text-left text-[13px] font-medium  border-r-2 border-[var(--theme-border)]`}>
                       {normalizeDifficulty(problem?.difficulty)
