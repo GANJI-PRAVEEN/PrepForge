@@ -1,7 +1,7 @@
 import gfm from 'remark-gfm'
-import {Sparkles,Plus,Mic,Compass,CodeXml,ArrowUp,ArrowUpRight,History,PenLine,Trash2,Network,Layers,Search} from 'lucide-react'
+import {Sparkles,Plus,Mic,Compass,CodeXml,ArrowUp,ArrowUpRight,History,MessageSquare,PenLine,Trash2,Network,Layers,Search} from 'lucide-react'
 import TreeScene from './TreeScene'
-import {createElement,useEffect,useRef,useState} from 'react'
+import {createElement,memo,useLayoutEffect,useEffect,useRef,useState} from 'react'
 import {Link,useLocation} from 'react-router-dom'
 import Markdown from 'react-markdown'
 import highlight from 'rehype-highlight'
@@ -52,6 +52,33 @@ export default function Tutor(){
   </main></>
 }
 
+const Answer = memo(function Answer({content}){
+  return <Markdown remarkPlugins={[gfm]} skipHtml disallowedElements={['img']} unwrapDisallowed rehypePlugins={[highlight]} components={{pre:Code,table:Table,a:SafeLink}}>{content}</Markdown>
+})
+
+function TypingAnswer({content,follow,feed,finish}){
+  const [visible,setVisible] = useState('')
+  useEffect(()=>{
+    const letters = Array.from(content)
+    const duration = Math.min(9500,letters.length*17)
+    const start = performance.now()
+    const timer = setInterval(()=>{
+      const elapsed = performance.now()-start
+      if(elapsed>=duration){
+        clearInterval(timer)
+        finish(false)
+      } else {
+        setVisible(letters.slice(0,Math.ceil(letters.length*elapsed/duration)).join(''))
+      }
+    },40)
+    return ()=>clearInterval(timer)
+  },[content,finish])
+  useLayoutEffect(()=>{
+    if(follow.current) feed.current.scrollTo(0,feed.current.scrollHeight)
+  },[visible,follow,feed])
+  return <div aria-hidden="true" className="writing"><Answer content={visible}/></div>
+}
+
 function Session({location}){
   const [problem,setProblem] = useState(new URLSearchParams(location.search).get('problem') || undefined)
   const [history,setHistory] = useState([])
@@ -65,9 +92,18 @@ function Session({location}){
   const [text,setText] = useState('')
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState('')
+  const [pending,setPending] = useState('')
+  const [typing,setTyping] = useState(false)
+  const [filter,setFilter] = useState('')
+  const filtered = history.filter(h=>h.title.toLowerCase().includes(filter.trim().toLowerCase()))
+  const follow = useRef(true)
   const feed = useRef()
+  const input = useRef()
+  const recent = useRef()
   const level = chat?.level || 0
-  useEffect(()=>{ feed.current.scrollTop = feed.current.scrollHeight },[chat,busy])
+  useLayoutEffect(()=>{
+    if(follow.current) feed.current.scrollTop=feed.current.scrollHeight
+  },[chat,pending,typing])
   const interview = chat?.interview?.topic ? chat.interview : null
   useEffect(()=>{
     let active = true
@@ -76,6 +112,9 @@ function Session({location}){
     return ()=>{active=false}
   },[chat])
   function open(item=null){
+    setTyping(false)
+    follow.current=true
+    if(window.innerWidth<768) recent.current.open=false
     setChat(item)
     setProblem(item?.problem)
     setReview(false)
@@ -84,6 +123,7 @@ function Session({location}){
     setError('')
   }
   async function manage(item,method='GET'){
+    setTyping(false)
     let body
     if(method==='PATCH'){
       const title=window.prompt('Conversation title (up to 80 characters)',item.title)
@@ -107,18 +147,32 @@ function Session({location}){
     finally {setBusy(false)}
   }
   async function send(action){
+    if(busy) return
+    follow.current=true
+    setTyping(false)
+    const question = {
+      ask:text, review:'Review my '+language+' code:\n'+text,
+      interview:'Start a '+difficulty+' interview on '+topic,
+      finish:text.trim() || 'Finish and summarize', hint:hints[level]+' '+text
+    }[action] || action
+    setPending(question)
     setBusy(true)
     setError('')
     try {
       const result = await tutorAPI('','POST',{conversation:chat?._id,problem,language,text,action,topic,difficulty})
+      setTyping(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
       setChat(result)
       setSetup(false)
       if(action==='review') setReview(false)
       if(!actions.includes(action)) setText('')
     } catch(e){setError(e.message)}
-    finally {setBusy(false)}
+    finally {
+      setPending('')
+      setBusy(false)
+      requestAnimationFrame(()=>input.current?.focus({preventScroll:true}))
+    }
   }
-  return <div className="workspace grid gap-5 md:grid-cols-[246px_minmax(0,1fr)]">
+  return <div className="workspace grid gap-5 md:grid-cols-[275px_minmax(0,1fr)]">
     <aside className="rail min-w-0">
       <button className="w-full primary" disabled={busy} onClick={()=>open()}><Plus/> New chat</button>
       <button className="mt-2 w-full" disabled={busy} onClick={()=>{open();setSetup(true)}}><Mic/> Mock interview</button>
@@ -126,11 +180,16 @@ function Session({location}){
         try { setPlan(plan?null:await tutorAPI('/practice')) } catch(e){setError(e.message)}
       }}><Compass/>{plan?'Hide plan':'Practice plan'}</button>
       {plan && <Practice plan={plan}/>}
-      <details className="my-4" open={history.length>0 && window.innerWidth>=768}>
-        <summary className="cursor-pointer text-sm text-[var(--theme-muted)]"><History/> Recent chats ({history.length})</summary>
-        <fieldset disabled={busy} className="mt-2 max-h-[45dvh] min-w-0 overflow-auto">
-          {history.map(h=><div key={h._id} className="flex items-center gap-1 py-1">
-            <button className="min-w-0 flex-1 truncate text-left" title={h.title} onClick={()=>manage(h)}>{h.title}</button>
+      <details ref={recent} className="history" open={window.innerWidth>=768}>
+        <summary><History/> Recent chats <span>{history.length}</span></summary>
+        {history.length>0 && <label className="chat-search"><Search size={15}/><input type="search" placeholder="Search chats" aria-label="Search chats" value={filter} onChange={e=>setFilter(e.target.value)}/></label>}
+        <fieldset disabled={busy} className="min-w-0 max-h-[44dvh] overflow-auto">
+          {!filtered.length && <p className="empty-history">{history.length?'No matching chats':'Your first conversation will appear here.'}</p>}
+          {filtered.map(h=><div key={h._id} className="chat-row" data-active={h._id===chat?._id}>
+            <button className="chat-link" aria-current={h._id===chat?._id?'page':undefined} title={h.title} onClick={()=>manage(h)}>
+              <MessageSquare/><span className="min-w-0"><strong className="block truncate">{h.title}</strong>
+              {h.updatedAt && <time dateTime={h.updatedAt}>{new Date(h.updatedAt).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</time>}</span>
+            </button>
             <button aria-label="Rename" title="Rename" onClick={()=>manage(h,'PATCH')}><PenLine/></button>
             <button aria-label="Delete" title="Delete" onClick={()=>manage(h,'DELETE')}><Trash2/></button>
           </div>)}
@@ -144,8 +203,11 @@ function Session({location}){
           {['Python','Java','C++'].map(l=><option key={l}>{l}</option>)}
         </select>
       </header>
-      <div ref={feed} aria-live="polite" className="h-[48dvh] overflow-y-auto p-4 sm:p-6">
-        {setup && <fieldset disabled={busy} className="mx-auto grid max-w-md gap-4 py-6">
+      <div ref={feed} aria-live="polite" onScroll={e=>{
+        const el=e.currentTarget
+        follow.current=el.scrollHeight-el.clientHeight-el.scrollTop<60
+      }} className="h-[48dvh] overflow-y-auto p-4 sm:p-6">
+        {setup && !pending && <fieldset disabled={busy} className="mx-auto grid max-w-md gap-4 py-6">
           <h2 className="text-2xl font-semibold">Mock interview</h2>
           <p>Three rounds with feedback. Respond with an explanation or code.</p>
           <input className="rounded-lg border p-2" aria-label="Topic" placeholder="Topic" maxLength={80} value={topic} onChange={e=>setTopic(e.target.value)}/>
@@ -171,10 +233,17 @@ function Session({location}){
           </div>}
         </>}
         {chat?.messages.map((m,i)=>m.role==='user' ?
-          <p key={i} className="ml-auto w-fit max-w-[90%] whitespace-pre-wrap rounded-xl bg-blue-600 px-4 py-2 text-white">{m.content}</p> :
-          <article key={i} className="py-5 leading-7"><div className="author"><Sparkles/> AI Tutor</div><Markdown remarkPlugins={[gfm]} skipHtml disallowedElements={['img']} unwrapDisallowed rehypePlugins={[highlight]} components={{pre:Code,table:Table,a:SafeLink}}>{m.content}</Markdown></article>)}
-        {busy && <p role="status">Working through your request…</p>}
+          <p key={i} className="question">{m.content}</p> :
+          <article key={chat._id+'-'+i} className="reply">
+            <div className="author"><Sparkles/> AI Tutor</div>
+            {typing && i===chat.messages.length-1 ?
+              <TypingAnswer content={m.content} follow={follow} feed={feed} finish={setTyping}/> :
+              <Answer content={m.content}/>}
+          </article>)}
+        {pending && <p className="question">{pending}</p>}
+        {busy && <div role="status" className="thinking"><Sparkles/>{pending?'Thinking':'Updating chats'}<i/><i/><i/></div>}
       </div>
+      {typing && <button className="skip-answer" onClick={()=>setTyping(false)}>Show full answer ↓</button>}
       {interview?.finished && <p className="p-4">Interview complete</p>}
       {!setup && !interview?.finished && <fieldset disabled={busy} className="composer min-w-0 p-3">
         {interview ? <button onClick={()=>send('finish')}>Finish & summarize</button> : <div className="flex flex-wrap gap-2">
@@ -182,13 +251,13 @@ function Session({location}){
           {!review && problem && actions.map(a=><button key={a} onClick={()=>send(a)}>{a}</button>)}
           {!review && (problem || chat) && level<4 && <button onClick={()=>send('hint')}>{hints[level]}</button>}
         </div>}
-        <textarea className="my-3 w-full resize-y rounded-xl border border-[var(--theme-border)] p-3" maxLength={8000}
+        <textarea ref={input} className="my-3 w-full resize-y rounded-xl border border-[var(--theme-border)] p-3" maxLength={8000}
           onKeyDown={e=>{
             if(e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing && (!review || e.ctrlKey || e.metaKey)){
               e.preventDefault()
               if(text.trim() && !busy) send(review?'review':'ask')
             }
-          }} rows={review?7:2} value={text} onChange={e=>setText(e.target.value)} placeholder={review?'Paste '+language+' code for static review. Remove secrets first.':'Ask a DSA question…'} aria-label="Your message"/>
+          }} rows={review?7:2} value={pending?'':text} onChange={e=>setText(e.target.value)} placeholder={review?'Paste '+language+' code for static review. Remove secrets first.':chat?'Ask a follow-up…':'Ask a DSA question…'} aria-label="Your message"/>
         <div className="flex items-center justify-between gap-2">
           <small className="text-[var(--theme-muted)]">AI can make mistakes. Check examples yourself.</small>
           <button className="primary" disabled={!text.trim()} onClick={()=>send(review?'review':'ask')}>{review?'Analyze code':'Send'}<ArrowUp/></button>

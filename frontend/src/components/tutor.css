@@ -92,3 +92,47 @@
   .tutor section>[aria-live] {padding:10px;height:420px}
   .tutor .rail>button {flex-direction:column;font-size:11px}
 }
+
+/* Conversations */
+.tutor .history {margin:16px 0 0}
+.tutor .history summary {cursor:pointer;font-size:13px;color:var(--muted);padding:14px 5px 10px}
+.tutor .history summary span {margin-left:auto;border-radius:20px;background:#8783fe20;padding:2px 9px;font-size:11px}
+.tutor .chat-search {display:flex;align-items:center;gap:7px;background:var(--theme-background);color:var(--muted);padding:9px 11px;border-radius:12px;margin:3px 0 10px;border:1px solid var(--edge)}
+.tutor .chat-search:focus-within {border-color:#8783fe}
+.tutor .chat-search input {font-size:13px;min-width:0;flex:1;outline:none;color:var(--ink)}
+.tutor .chat-row {display:flex;align-items:center;gap:1px;padding:4px;border-radius:13px;margin:3px 0;border:1px solid transparent}
+.tutor .chat-row:hover {background:#818cf810}
+.tutor .chat-row[data-active=true] {background:linear-gradient(115deg,#8675ff24,#6589ff0b);border-color:#8985ff45;box-shadow:inset 3px 0 #897bff}
+.tutor .rail .chat-row .chat-link {display:flex;flex:1;min-width:0;text-align:left;gap:8px;background:none}
+.tutor .chat-link strong {font-weight:550;color:var(--ink)}
+.tutor .chat-link time {display:block;margin-top:3px;font-size:11px}
+.tutor .chat-row svg {width:14px;height:14px}
+.tutor .chat-row[data-active=true] .chat-link svg {color:#9285ff}
+.tutor .empty-history {padding:8px 6px;font-size:13px;color:var(--muted)}
+.tutor .question {background:linear-gradient(120deg,#5346c2,#6243cf);padding:12px 17px;color:white;white-space:pre-wrap;margin:8px 0 20px auto;width:fit-content;max-width:88%;border-radius:19px 19px 5px 19px;line-height:1.6;font-size:15px;box-shadow:0 6px 16px #4634ad20}
+.tutor .reply {padding:0 0 24px;font-size:15px;line-height:1.8}
+.tutor .author,.tutor .thinking {display:flex;align-items:center;gap:8px;color:var(--ink);font-size:14px;font-weight:600}
+.tutor :is(.author,.thinking) svg {width:30px;height:30px;background:linear-gradient(135deg,#6755dc,#347fb7);padding:6px;color:white;border-radius:11px}
+.tutor .thinking i {border-radius:50%;width:5px;height:5px;background:#948afa}
+.tutor button.skip-answer {align-self:center;font-size:12px;margin:0 auto 9px;border-radius:20px;color:var(--theme-accent);padding:5px 14px}
+.tutor .writing>:last-child:is(p,h1,h2,h3,h4)::after,.tutor .writing:empty::after,.tutor .writing>pre:last-child code::after,.tutor .writing>ul:last-child li:last-child::after,.tutor .writing>ol:last-child li:last-child::after {content:'';display:inline-block;width:3px;height:1em;background:#9383ff;margin-left:3px;vertical-align:middle;border-radius:3px;animation:cursor-pulse .75s steps(2) infinite}
+.tutor .writing pre button {visibility:hidden}
+.tutor .composer button:not(.primary) {font-size:12px;padding:6px 10px;border-radius:18px}
+.tutor .composer .primary {border-radius:14px}
+.tutor .composer textarea {line-height:1.5}
+@media(prefers-reduced-motion:no-preference){
+  .tutor .question,.tutor .chat-row,.tutor .skip-answer {animation:tutor-arrive .26s ease-out backwards}
+  .tutor .chat-row {transition:background-color .2s,border-color .2s}
+  .tutor .thinking i {animation:thought .95s ease-in-out infinite}
+  .tutor .thinking i:nth-child(2) {animation-delay:.13s}
+  .tutor .thinking i:nth-child(3) {animation-delay:.26s}
+}
+@keyframes cursor-pulse {50%{opacity:.2}}
+@keyframes thought {50%{transform:translateY(-5px);background:#5bcaca}}
+@media(max-width:767px){
+  .tutor .history {margin:0}
+  .tutor .history summary {padding:7px 4px 0}
+  .tutor .chat-search {margin-top:10px}
+  .tutor .reply {font-size:14px}
+  .tutor section>[aria-live]:has(.reply,.thinking) {height:clamp(245px,calc(100dvh - 460px),520px)}
+}
