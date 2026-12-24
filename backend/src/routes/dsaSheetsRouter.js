@@ -20,7 +20,7 @@ const router = Router();
 router.route('/health').get((req, res) => {
   res.status(200).json({ 
     success: true, 
-    message: 'DSA Sheets API is running'
+    message: 'PrepForge API is running'
   });
 });
 

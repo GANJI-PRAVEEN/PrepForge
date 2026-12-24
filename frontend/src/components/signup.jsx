@@ -75,7 +75,7 @@ const handleSubmit = async (e) => {
         <div className="theme-card rounded-2xl p-8 backdrop-blur-sm">
           <div className="text-center mb-8">
             <h2 className="mb-2 text-3xl font-bold text-[var(--theme-text)]">Create Account</h2>
-            <p className="text-[var(--theme-muted)]">Sign up to get started</p>
+            <p className="text-[var(--theme-muted)]">Sign up to start practicing on PrepForge</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">

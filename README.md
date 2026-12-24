@@ -1,4 +1,4 @@
-# 📚 DSA Sheets
+# 📚 PrepForge
 
 ## AI Tutor
 
@@ -78,7 +78,7 @@ A full-stack web application that centralizes top curated DSA problem sheets —
 ## 🗂️ Project Structure
 
 ```
-DSA-Sheets/
+PrepForge/
 ├── frontend/
 │   ├── src/
 │   │   ├── pages/          # Home, Topics, Problem Detail, Progress
@@ -111,8 +111,8 @@ DSA-Sheets/
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/your-username/dsa-sheets.git
-cd dsa-sheets
+git clone https://github.com/GANJI-PRAVEEN/DSA_Sheets.git PrepForge
+cd PrepForge
 ```
 
 ### 2. Setup Backend

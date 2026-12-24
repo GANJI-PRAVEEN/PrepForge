@@ -53,7 +53,7 @@ export const welcome = async (req, res) => {
   try {
     return res.status(200).json({
       success: true,
-      message: "Welcome to DSA Sheets API",
+      message: "Welcome to PrepForge API",
     });
   } catch (error) {
     return res.status(400).json({

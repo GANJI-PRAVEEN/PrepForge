@@ -15,11 +15,11 @@ const Navbar = () => {
           className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-1 py-1 transition-colors hover:cursor-pointer hover:bg-black/5 sm:gap-3 sm:px-2"
         >
           <div className="h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-[var(--theme-border)] shadow-sm">
-            <img src="/logo5.png" alt="DSA Sheets Logo" className="h-full w-full object-cover" />
+            <img src="/logo5.png" alt="PrepForge logo" className="h-full w-full object-cover" />
           </div>
           <div className="hidden min-w-0 flex-col items-start leading-tight sm:flex">
             <span className="truncate text-sm font-semibold tracking-normal text-[var(--theme-text)] sm:tracking-wide">
-              DSA Tracker Progress
+              PrepForge
             </span>
             <span className="hidden text-xs text-[var(--theme-muted)] sm:block">
               Track · Practice · Master

@@ -239,7 +239,7 @@ const LoginPage = () => {
         <div className="theme-card rounded-2xl p-6 backdrop-blur-sm sm:p-8">
           <div className="mb-8 text-center">
             <h2 className="mb-2 text-3xl font-bold tracking-tight text-[var(--theme-text)]">Welcome Back</h2>
-            <p className="text-sm text-[var(--theme-muted)] sm:text-base">Sign in to your account</p>
+            <p className="text-sm text-[var(--theme-muted)] sm:text-base">Sign in to your PrepForge account</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
