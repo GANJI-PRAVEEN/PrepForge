@@ -54,6 +54,7 @@ test('tutor routes',async t=>{
     }
     if (input.at(-1).content==='simulate throttle') throw Object.assign(new Error(),{status:429})
     last={prompt,input}
+    if(prompt.includes('Return plain text only')) return 'Problem: Find two indices whose values sum to the target.\nHint: What value would complete a pair?\nSolution:\n```python\ndef solve(): pass\n```'
     if(input.at(-1).content==='Hint 1/4 test cut') return {partial:'First '}
     return 'Observation'
   })).use(app).listen(0)
@@ -103,6 +104,17 @@ test('tutor routes',async t=>{
   assert.equal(Sheet.find.mock.callCount(),1)
   assert.equal(Progress.find.mock.callCount(),3)
   const existing = await (await call({topicId:'arrays',sheetId:problem},userId,'/api/dsa-sheets/fetch-problems')).json()
+  const student='f'.repeat(24)
+  const text='explain me the problem statement and give me a hint'
+  const guided=await (await call({text,problem},student)).json()
+  assert.equal(guided.messages.at(-1).content,'**Problem**\n\nFind two indices whose values sum to the target.\n\n**Hint**\n\nWhat value would complete a pair?')
+  assert.equal(guided.level,1)
+  assert.doesNotMatch(last.prompt,/Use fenced code/)
+  for(const level of [2,3,3]){
+    const next=await (await call({conversation:guided._id,text:'Next hint please'},student)).json()
+    assert.equal(next.level,level)
+    assert.equal(next.messages.at(-1).content,'**Hint**\n\nWhat value would complete a pair?')
+  }
   const reader='e'.repeat(24)
   const cut=await (await call({action:'hint',problem,text:'test cut',language:'Java'},reader)).json()
   assert.equal(cut.messages.at(-1).content,'First ')

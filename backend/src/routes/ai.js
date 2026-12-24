@@ -1,3 +1,4 @@
+import {guidanceFor,guidancePrompt,formatGuidance} from '../ai/guidance.js'
 import {practice} from '../ai/practice.js'
 import {Router} from 'express'
 import {rateLimit} from 'express-rate-limit'
@@ -77,7 +78,11 @@ export function aiRouter(reply = generate) {
     const preferred = continuing ? chat.continuation.language : language
     let prompt = tutor + '\nBe concise. Finish the requested answer before optional examples. Use fenced code labeled with the language. Preferred language: '+preferred
     let content = action
-    if (continuing) {
+    const guide = action==='ask' && !chat.interview?.topic && guidanceFor(question,chat.level)
+    if (guide) {
+      content = question
+      prompt = guidancePrompt(guide)
+    } else if (continuing) {
       const previous = chat.messages.at(-1).content
       if (previous.length >= 64000) return res.status(409).json({message:'Start a new question to explore this further.'})
       prompt += '\nContinue the truncated assistant message exactly where it stopped. Output only the missing suffix. Preserve Markdown and code fences. Do not repeat the previous text.'
@@ -131,6 +136,10 @@ export function aiRouter(reply = generate) {
       answer = aboutOwner
         ? '**Ganji Praveen** is the developer and owner of PrepForge. He is a B.Tech CSE student and MERN stack developer.\n\n[Reach Out](/reach-out) · [GitHub](https://github.com/GANJI-PRAVEEN) · [LinkedIn](https://www.linkedin.com/in/ganjipraveen22/) · ganjipraveen444@gmail.com'
         : await reply(prompt,input)
+      if (guide) {
+        answer = formatGuidance(answer,guide,data)
+        chat.level = Math.max(chat.level,guide.scope)
+      }
       partial = typeof answer?.partial === 'string'
       if (partial) answer = answer.partial
       if (continuing) answer = chat.messages.at(-1).content + answer
