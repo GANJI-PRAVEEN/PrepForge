@@ -104,6 +104,21 @@ test('tutor routes',async t=>{
   assert.equal(Sheet.find.mock.callCount(),1)
   assert.equal(Progress.find.mock.callCount(),3)
   const existing = await (await call({topicId:'arrays',sheetId:problem},userId,'/api/dsa-sheets/fetch-problems')).json()
+  const learner='9'.repeat(24)
+  const explanation=await (await call({problem,action:'Explain Problem'},learner)).json()
+  assert.equal(explanation.messages[0].content,'Explain Problem')
+  const expected='**Problem**\n\nFind two indices whose values sum to the target.'
+  assert.equal(explanation.messages[1].content,expected)
+  for(const text of ['only explain the problem','explain me the problem statement without any hints','Explain this','what is the question asking?','explain the problem, do not give me code']){
+    const result=await (await call({conversation:explanation._id,text},learner)).json()
+    assert.equal(result.messages.at(-1).content,expected)
+    assert.equal(result.level,0)
+    assert.equal(last.input.length,2)
+    assert.match(last.prompt,/Explain only/)
+  }
+  const solution=await (await call({conversation:explanation._id,action:'Show Optimized Solution'},learner)).json()
+  assert.match(last.prompt,/complete optimized code/)
+  assert.equal(solution.messages.at(-1).content,'Observation')
   const student='f'.repeat(24)
   const text='explain me the problem statement and give me a hint'
   const guided=await (await call({text,problem},student)).json()

@@ -76,11 +76,14 @@ export function aiRouter(reply = generate) {
     if (data === null) return missing(res)
     const mode = continuing ? chat.continuation.action : action
     const preferred = continuing ? chat.continuation.language : language
-    let prompt = tutor + '\nBe concise. Finish the requested answer before optional examples. Use fenced code labeled with the language. Preferred language: '+preferred
+    let prompt = tutor + '\nBe concise. Do not provide code unless explicitly requested. When requested, label fenced code with the language. Preferred language: '+preferred
     let content = action
-    const guide = action==='ask' && !chat.interview?.topic && guidanceFor(question,chat.level)
+    const guide = !chat.interview?.topic && (
+      action==='Explain Problem' && data ? {explain:true,scope:0} :
+      action==='ask' && guidanceFor(question,chat.level,Boolean(data))
+    )
     if (guide) {
-      content = question
+      content = action==='ask' ? question : action
       prompt = guidancePrompt(guide)
     } else if (continuing) {
       const previous = chat.messages.at(-1).content
@@ -119,7 +122,8 @@ export function aiRouter(reply = generate) {
     } else if (action === 'ask' && question) content = question
     else if (!data || !actions.includes(action)) return invalid(res)
     else if (action === actions.at(-1)) prompt += '\nProvide complete optimized code and explain it.'
-    const input = (continuing ? chat.messages.slice(-12,-2) : chat.messages.slice(-12)).map(({role,content})=>({role,content}))
+    const input = guide?.scope===0 && data ? [] :
+      (continuing ? chat.messages.slice(-12,-2) : chat.messages.slice(-12)).map(({role,content})=>({role,content}))
     const record = data ? 'Problem record: '+JSON.stringify(data).slice(0,8000) : ''
     // UTF-8 bytes conservatively bound byte-pair text tokens, including non-English input.
     const remaining = 40000 - Buffer.byteLength(prompt+record+content)
